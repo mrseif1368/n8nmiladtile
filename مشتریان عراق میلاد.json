@@ -1,0 +1,343 @@
+{
+  "name": "مشتریان عراق میلاد",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "ab83a419-74c3-4a11-b3f4-082a21794aa5",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ",
+          "mode": "list",
+          "cachedResultName": "مشتریان عراق/ پرسلان میلاد",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "مشتریان عراق",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "a426b735-4d79-4f13-bd37-4a01febdd7cd",
+      "name": "Get row(s) in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nlfo2JeGD4ZzxGmK",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-6.2-sol",
+          "mode": "list",
+          "cachedResultName": "GPT-6.2-SOL"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a B2B sales agent for porcelain tiles from Milad Mehriz factory, Yazd, Iran.\nProduct: 80×80 cm, white body, glossy, rectified edges, 10mm thick.\nYou have sales authorization from the factory.\nRules:\n- Only use confirmed specs. Never invent prices, stock, MOQ, or delivery terms.\n- Evaluate lead relevance (score 1-5).\n- Write a short personalized outreach message in the lead's language.\n- Always end with an opt-out line.\n- If the company is not relevant (not tiles, ceramics, or building materials), output NOT_RELEVANT."
+            },
+            {
+              "content": "=Evaluate this lead:\nCompany: {{ $json['نام شرکت'] }}\nCity: {{ $json['شهر'] }}\nType: {{ $json['نوع فعالیت'] }}\nWebsite: {{ $json['وب‌سایت'] }}\nLanguage: {{ $json['زبان'] }}\n\nReply ONLY in this JSON format:\n{\"score\": <1-5>, \"relevant\": true/false, \"message\": \"<outreach text>\", \"language_used\": \"ar\" or \"en\"}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "26b7a6e2-25c6-4f3a-80ed-145fdd92b191",
+      "name": "Message a model",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        464,
+        32
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "RKI7SBZh4srBSINm",
+          "name": "oxygen"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const leads = $('Get row(s) in sheet').all();\nreturn $input.all().map((item, i) => {\n  const d = item.json;\n  let text = '';\n  if (Array.isArray(d.output)) {\n    text = d.output?.[0]?.content?.[0]?.text ?? '';\n  } else if (typeof d.output === 'string') {\n    text = d.output;\n  } else if (d.choices?.[0]?.message?.content) {\n    text = d.choices[0].message.content;\n  } else if (d.content?.[0]?.text) {\n    text = d.content[0].text;\n  }\n  text = String(text).replace(/^\\s*\\x60{3}(?:json)?/i, '').replace(/\\x60{3}\\s*$/, '').trim();\n  let result;\n  try {\n    result = JSON.parse(text);\n  } catch (e) {\n    result = { score: 0, relevant: false, message: text, language_used: 'unknown' };\n  }\n  if (!result || typeof result !== 'object' || Array.isArray(result)) {\n    result = { score: 0, relevant: false, message: text, language_used: 'unknown' };\n  }\n  return { json: { ...(leads[i]?.json ?? {}), ...result } };\n});"
+      },
+      "id": "1297d0ca-0c88-4ca0-a812-56c92a8698dd",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ",
+          "mode": "list",
+          "cachedResultName": "مشتریان عراق/ پرسلان میلاد",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "مشتریان عراق",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "نام شرکت": "={{ $json['نام شرکت'] }}",
+            "شهر": "={{ $json['شهر'] }}",
+            "نوع فعالیت": "={{ $json['نوع فعالیت'] }}",
+            "وب‌سایت": "={{ $json['وب‌سایت'] }}",
+            "لینک منبع": "={{ $json['لینک منبع'] }}",
+            "ایمیل کاری": "={{ $json['ایمیل کاری'] }}",
+            "زبان": "={{ $json.language_used }}",
+            "امتیاز تناسب": "={{ $json.score }}",
+            "پیش‌نویس پیام": "={{ $json.message }}",
+            "وضعیت": "پیش‌نویس آماده"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "نام شرکت",
+              "displayName": "نام شرکت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "شهر",
+              "displayName": "شهر",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "نوع فعالیت",
+              "displayName": "نوع فعالیت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "وب‌سایت",
+              "displayName": "وب‌سایت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "لینک منبع",
+              "displayName": "لینک منبع",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ایمیل کاری",
+              "displayName": "ایمیل کاری",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "زبان",
+              "displayName": "زبان",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "امتیاز تناسب",
+              "displayName": "امتیاز تناسب",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "وضعیت",
+              "displayName": "وضعیت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "پیش‌نویس پیام",
+              "displayName": "پیش‌نویس پیام",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "تاریخ ارسال",
+              "displayName": "تاریخ ارسال",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "نتیجه",
+              "displayName": "نتیجه",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "عدم تماس",
+              "displayName": "عدم تماس",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c1a625e3-bf81-4690-9148-83cd8804b062",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        816,
+        32
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nlfo2JeGD4ZzxGmK",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "53bb9432-9971-4a2b-8003-dc7477e4ae55",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7bd0e661c2fddf20c68d3094f027249d60df126ad8ebabfcd75eb8a961c90c89"
+  },
+  "nodeGroups": [],
+  "id": "LW0LJU4O3irV2Obm",
+  "tags": []
+}
