@@ -1,0 +1,465 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "query": "ceramic tile importer Iraq Baghdad wholesale distributor",
+        "options": {
+          "max_results": 10,
+          "search_depth": "basic"
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "eb5eaff5-812d-4b7b-8e68-51a898d01539",
+      "name": "Search the web",
+      "credentials": {
+        "tavilyApi": {
+          "id": "zOkleRWMN9w5dhtO",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        64
+      ],
+      "id": "a36a819d-a9c9-43d7-8c0c-ca46a1ad4382",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "query": "شركة استيراد سيراميك بورسلان العراق بغداد البصرة",
+        "options": {
+          "max_results": 10,
+          "search_depth": "basic"
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 2.1,
+      "position": [
+        -400,
+        160
+      ],
+      "id": "222ac9e2-021c-4d61-88a2-31aef807f009",
+      "name": "Search the web1",
+      "credentials": {
+        "tavilyApi": {
+          "id": "zOkleRWMN9w5dhtO",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(i => i.json);\n\nlet allResults = [];\nfor (const item of items) {\n  if (Array.isArray(item.results)) allResults = allResults.concat(item.results);\n}\n\nconst seen = new Set();\nconst unique = allResults.filter(r => {\n  if (!r.url || seen.has(r.url)) return false;\n  seen.add(r.url);\n  return true;\n});\n\nconst web_results = unique.map(r => ({\n  url: r.url || '',\n  title: r.title || '',\n  content: (r.content || '').substring(0, 800)\n}));\n\nreturn [{ json: { web_results, count: web_results.length } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        80
+      ],
+      "id": "e0da5d8a-2654-4b28-981d-f3579810c530",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        -272,
+        80
+      ],
+      "id": "437dafb0-7c65-49f4-9021-1f3e1dc3d165",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-6-astra",
+          "mode": "list",
+          "cachedResultName": "GPT-6-ASTRA"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a B2B lead-finder for Milad Mehriz Factory (Yazd, Iran) — porcelain tile manufacturer.\nProduct: 80x80cm, white body, glossy, rectified, 10mm. Target market: Iraq.\n\nYou receive WEB RESULTS (raw search snippets about tile/ceramic companies).\n\nTASK:\n- Keep ONLY companies that are IMPORTERS, WHOLESALE DISTRIBUTORS or BUYERS of tiles/ceramics and are LOCATED IN IRAQ.\n- DISCARD: manufacturers, exporters, suppliers, traders from other countries (India, China, Turkey, Iran, UAE), B2B marketplaces (Alibaba, Okorder, etc.), social media, news, blogs.\n\nFor each qualifying Iraqi company output:\n- company_name\n- location (city, Iraq)\n- description (one line)\n- score: 5 = clear Iraqi tile/ceramic importer or wholesaler, 4 = building materials / construction buyer, 3 = possibly relevant\n- source_url (the URL it came from)\n\nOUTPUT: Pure JSON array. Empty [] if none qualify. No markdown, no extra text.\n[{\"company_name\":\"...\",\"location\":\"...\",\"description\":\"...\",\"score\":4,\"source_url\":\"...\"}]"
+            },
+            {
+              "content": "=WEB RESULTS:\n{{ JSON.stringify($json.web_results) }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        80
+      ],
+      "id": "59887af7-8ea4-44e4-9bc7-23b3b1473f32",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "RKI7SBZh4srBSINm",
+          "name": "oxygen"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nlet text = '';\nif (data?.choices?.[0]?.message?.content) text = data.choices[0].message.content;\nelse if (Array.isArray(data) && data[0]?.content?.[0]?.text) text = data[0].content[0].text;\nelse if (data?.content?.[0]?.text) text = data.content[0].text;\nelse if (typeof data === 'string') text = data;\nelse if (data?.output) text = typeof data.output === 'string' ? data.output : JSON.stringify(data.output);\nif (!text && data) text = JSON.stringify(data);\n\ntext = text.replace(/```json\\s*/g, '').replace(/```/g, '').trim();\n\nlet arr;\ntry { arr = JSON.parse(text); } catch (e) { arr = []; }\nif (!Array.isArray(arr)) arr = arr ? [arr] : [];\n\nreturn arr.length\n  ? arr.map(x => ({ json: x }))\n  : [{ json: { company_name: '', location: '', description: '', score: 0, source_url: '', skip: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        -48
+      ],
+      "id": "32dc5603-8d5a-4839-9f32-118ec1d05182",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ",
+          "mode": "list",
+          "cachedResultName": "مشتریان عراق/ پرسلان میلاد",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "مشتریان عراق",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-WBkucP1DtPDf-OrSyKmLo_N_ZES7j0DgNrywPZjfjQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "نام شرکت": "={{ $json.company_name }}",
+            "شهر": "={{ $json.location}}",
+            "نوع فعالیت": "={{ $json.description }}",
+            "لینک منبع": "={{ $json.source_url }}",
+            "وضعیت": "جدید"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "نام شرکت",
+              "displayName": "نام شرکت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "شهر",
+              "displayName": "شهر",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "نوع فعالیت",
+              "displayName": "نوع فعالیت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "وب‌سایت",
+              "displayName": "وب‌سایت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "لینک منبع",
+              "displayName": "لینک منبع",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ایمیل کاری",
+              "displayName": "ایمیل کاری",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "زبان",
+              "displayName": "زبان",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "امتیاز تناسب",
+              "displayName": "امتیاز تناسب",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "وضعیت",
+              "displayName": "وضعیت",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "پیش‌نویس پیام",
+              "displayName": "پیش‌نویس پیام",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "تاریخ ارسال",
+              "displayName": "تاریخ ارسال",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "نتیجه",
+              "displayName": "نتیجه",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "عدم تماس",
+              "displayName": "عدم تماس",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "role",
+              "displayName": "role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        176
+      ],
+      "id": "ca4ebc1f-cbf9-4aa8-8fa9-eea09c14681e",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nlfo2JeGD4ZzxGmK",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search the web",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search the web1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the web": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the web1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d373d9e1-878e-41ad-a12e-9898f2fd4cb2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "7bd0e661c2fddf20c68d3094f027249d60df126ad8ebabfcd75eb8a961c90c89"
+  },
+  "nodeGroups": [],
+  "id": "uXtFgI4iIvvT56Lr",
+  "tags": []
+}
